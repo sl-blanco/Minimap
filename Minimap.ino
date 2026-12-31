@@ -39,9 +39,15 @@ class Conexion : public BLEServerCallbacks {
 };
 
 void enviarOrden(const char *orden) {
-  if (!conectado) return;
+  Serial.print("Toque: ");
+  Serial.println(orden);
+  if (!conectado) {
+    Serial.println("No hay conexion");
+    return;
+  }
   tx->setValue((uint8_t *)orden, 1);
   tx->notify();
+  Serial.println("Enviado");
 }
 
 void leerBoton() {
@@ -76,6 +82,7 @@ void leerBoton() {
 }
 
 void setup() {
+  Serial.begin(115200);
   pinMode(BOTON, INPUT_PULLUP);
   oled.begin();
   BLEDevice::init("Minimap");
