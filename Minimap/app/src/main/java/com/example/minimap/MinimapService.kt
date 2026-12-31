@@ -51,6 +51,7 @@ class MinimapService : Service() {
         var gps by mutableStateOf("Sin ubicación")
         var mapa by mutableStateOf("Sin mapa")
         var escala by mutableStateOf("")
+        var vista by mutableStateOf<Bitmap?>(null)
     }
 
     private val servicio = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
@@ -273,6 +274,7 @@ class MinimapService : Service() {
         lienzo.drawPath(flecha, pincel)
         lienzo.restore()
 
+        vista = bmp
         val bytes = ByteArray(1024)
         for (fila in 0 until 64) for (col in 0 until 128) {
             if (Color.red(bmp.getPixel(col, fila)) > 127) {
@@ -457,6 +459,7 @@ class MinimapService : Service() {
         cerrar()
         if (luz?.isHeld == true) luz?.release()
         estado = "Detenido"
+        vista = null
         super.onDestroy()
     }
 }

@@ -7,9 +7,20 @@ import android.os.*
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
@@ -48,22 +59,73 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val fondo = Color(0xFF0E2A3B)
+        val panel = Color(0xFF17394D)
+        val texto = Color(0xFFE8EEF0)
+        val amarillo = Color(0xFFF2B705)
         setContent {
-            MaterialTheme {
-                Column(Modifier.padding(32.dp, 64.dp)) {
-                    Text("Reloj: ${MinimapService.estado}")
-                    Text("GPS: ${MinimapService.gps}")
-                    Text("Mapa: ${MinimapService.mapa}")
-                    Text("Zoom: ${MinimapService.escala}")
-                    Spacer(Modifier.height(16.dp))
-                    Button(onClick = { conectar() }) { Text("Conectar") }
-                    Button(onClick = { zoom(-1) }) { Text("Acercar") }
-                    Button(onClick = { zoom(1) }) { Text("Alejar") }
-                    Button(onClick = {
-                        stopService(Intent(this@MainActivity, MinimapService::class.java))
-                    }) { Text("Detener") }
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    primary = amarillo, onPrimary = fondo, background = fondo,
+                    onBackground = texto, outline = texto
+                )
+            ) {
+                Surface(Modifier.fillMaxSize(), color = fondo) {
+                    Column(
+                        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState())
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text("Minimap", fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                        Text(MinimapService.estado, color = amarillo)
+                        Pantalla()
+                        if (MinimapService.activo) {
+                            Text(MinimapService.escala)
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Button({ zoom(-1) }, Modifier.weight(1f)) { Text("Acercar") }
+                                Button({ zoom(1) }, Modifier.weight(1f)) { Text("Alejar") }
+                            }
+                            Column(
+                                Modifier.fillMaxWidth()
+                                    .background(panel, RoundedCornerShape(12.dp))
+                                    .padding(16.dp)
+                            ) {
+                                Text("Ubicación: ${MinimapService.gps}")
+                                Text("Mapa: ${MinimapService.mapa}")
+                            }
+                            OutlinedButton({
+                                stopService(
+                                    Intent(this@MainActivity, MinimapService::class.java)
+                                )
+                            }, Modifier.fillMaxWidth()) { Text("Detener") }
+                        } else {
+                            Button({ conectar() }, Modifier.fillMaxWidth()) {
+                                Text("Conectar")
+                            }
+                        }
+                        Text("Datos del mapa: © OpenStreetMap", fontSize = 12.sp)
+                    }
                 }
             }
+        }
+    }
+
+    // Copia en vivo de lo que muestra el reloj
+    @androidx.compose.runtime.Composable
+    private fun Pantalla() {
+        Box(
+            Modifier.fillMaxWidth()
+                .background(Color.Black, RoundedCornerShape(20.dp))
+                .padding(12.dp)
+                .aspectRatio(2f),
+            contentAlignment = Alignment.Center
+        ) {
+            val v = MinimapService.vista
+            if (v == null) Text("Conecta el reloj para ver el mapa", color = Color.White)
+            else Image(
+                v.asImageBitmap(), "Mapa del reloj", Modifier.fillMaxSize(),
+                filterQuality = FilterQuality.None
+            )
         }
     }
 }
